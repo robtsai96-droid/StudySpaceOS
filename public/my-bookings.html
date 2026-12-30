@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的預約與方案 — StudySpace OS</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <header id="app-topbar"></header>
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1>我的預約與時數方案</h1>
+                <p>查詢您的歷史與未來預約、自助取消並自動退還時數，或線上加購時數包／月票。</p>
+            </div>
+            <a class="btn btn-primary" href="/booking.html">新增座位預約</a>
+        </div>
+
+        <div id="guest-notice" class="card empty-state" style="display: none;">
+            <p>請先登入會員帳號，即可管理您的預約紀錄與時數包方案。</p>
+            <a class="btn btn-primary" href="/login.html">前往登入</a>
+        </div>
+
+        <div id="member-content" style="display: none;">
+            <!-- 會員權益摘要 -->
+            <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                <div class="kpi-card">
+                    <div class="kpi-label"><span>剩餘時數包</span></div>
+                    <div class="kpi-value" id="my-hours">0.0h</div>
+                    <div class="kpi-sub">取消時數包預約將自動退還餘額</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label"><span>月票方案狀態</span></div>
+                    <div class="kpi-value" style="font-size: 22px;" id="my-pass">未開通</div>
+                    <div class="kpi-sub">適用安靜席、靠窗席與雙人討論桌</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label"><span>有效中預約筆數</span></div>
+                    <div class="kpi-value" id="my-active-count">0</div>
+                    <div class="kpi-sub">包含已預約與已報到紀錄</div>
+                </div>
+            </div>
+
+            <!-- 我的預約紀錄表 -->
+            <section class="card" style="margin-bottom: 24px;">
+                <div class="card-header">
+                    <h2 class="card-title">預約紀錄明細</h2>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>單號</th>
+                                <th>座位</th>
+                                <th>日期與時段</th>
+                                <th>計費方式</th>
+                                <th>金額 / 扣抵</th>
+                                <th>狀態</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="my-bookings-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 時數包與月票方案 -->
+            <section>
+                <div class="card-header" style="margin-bottom: 12px;">
+                    <h2 class="card-title">加購時數包／月票方案（模擬結帳）</h2>
+                </div>
+                <div class="package-grid" id="package-grid"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/my-bookings.js"></script>
+</body>
+</html>

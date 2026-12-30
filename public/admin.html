@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>經營管理儀表板 — StudySpace OS</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <header id="app-topbar"></header>
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1>後台經營管理儀表板</h1>
+                <p>掌握今日營運 KPI、簽到管理、設施報修鎖定連動與尖離峰費率設定。</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="admin-refresh-btn" type="button">重新整理數據</button>
+        </div>
+
+        <div id="admin-guard" class="card empty-state" style="display: none;">
+            <p>此頁面僅限管理員帳號存取，請使用管理員帳號登入。</p>
+            <a class="btn btn-primary" href="/login.html">前往管理員登入</a>
+        </div>
+
+        <div id="admin-app" style="display: none;">
+            <div class="tabs" role="tablist">
+                <button type="button" class="tab-btn active" data-tab="overview">營運總覽 KPI</button>
+                <button type="button" class="tab-btn" data-tab="bookings">訂單與簽到管理</button>
+                <button type="button" class="tab-btn" data-tab="maintenance">設施報修與清潔</button>
+                <button type="button" class="tab-btn" data-tab="pricing">費率與方案設定</button>
+            </div>
+
+            <!-- Tab 1：營運總覽 KPI -->
+            <section class="tab-panel active" id="panel-overview">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label"><span>今日總預約人次</span></div>
+                        <div class="kpi-value" id="kpi-total-bookings">0</div>
+                        <div class="kpi-sub" id="kpi-bookings-sub">已報到 0 / 待報到 0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label"><span>目前座位使用率</span></div>
+                        <div class="kpi-value" id="kpi-occupancy-rate">0%</div>
+                        <div class="kpi-sub" id="kpi-occupancy-sub">全日飽和度 0%</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label"><span>今日預估營收</span></div>
+                        <div class="kpi-value" id="kpi-revenue">NT$ 0</div>
+                        <div class="kpi-sub" id="kpi-revenue-sub">預約 NT$ 0 + 方案 NT$ 0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label"><span>待處理報修數</span></div>
+                        <div class="kpi-value" id="kpi-maintenance">0</div>
+                        <div class="kpi-sub" id="kpi-maintenance-sub">維護中鎖定座位 0 席</div>
+                    </div>
+                </div>
+
+                <div class="dashboard-charts">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">近 7 日營收與預約趨勢</h2>
+                            <span class="xs muted">單次計費營收（新台幣）</span>
+                        </div>
+                        <div id="weekly-chart" style="width: 100%; min-height: 220px;"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">近 7 日座位類型熱度</h2>
+                            <span class="xs muted">累計預約時數</span>
+                        </div>
+                        <div id="category-bars"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">全區座位即時狀態控制</h2>
+                        <span class="xs muted">點擊按鈕可直接切換「開放預約 / 維護中」</span>
+                    </div>
+                    <div class="seat-grid" id="admin-seat-strip"></div>
+                </div>
+            </section>
+
+            <!-- Tab 2：訂單與簽到管理 -->
+            <section class="tab-panel" id="panel-bookings">
+                <div class="card">
+                    <div class="filter-bar">
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <input class="input" type="text" id="admin-bkg-search" placeholder="搜尋單號、會員、座位..." style="width: 230px;">
+                            <input class="input" type="date" id="admin-bkg-date" style="width: 165px;">
+                            <select class="select" id="admin-bkg-status" style="width: 140px;">
+                                <option value="all">全部狀態</option>
+                                <option value="confirmed">已預約</option>
+                                <option value="checked_in">已報到</option>
+                                <option value="completed">已完成</option>
+                                <option value="no_show">逾期未到</option>
+                                <option value="cancelled">已取消</option>
+                            </select>
+                            <button class="btn btn-outline btn-sm" id="admin-bkg-clear" type="button">清除篩選</button>
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="admin-bkg-query" type="button">查詢</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>單號</th>
+                                    <th>會員</th>
+                                    <th>座位</th>
+                                    <th>日期與時段</th>
+                                    <th>計費 / 金額</th>
+                                    <th>狀態</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-bookings-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 3：設施報修與清潔 -->
+            <section class="tab-panel" id="panel-maintenance">
+                <div class="booking-layout" style="grid-template-columns: 360px minmax(0, 1fr);">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">新增報修 / 清潔排程</h2>
+                        </div>
+                        <form id="maint-form">
+                            <div class="field">
+                                <label for="maint-seat">座位（留空代表全區公共設施）</label>
+                                <select class="select" id="maint-seat"></select>
+                            </div>
+                            <div class="form-row">
+                                <div class="field">
+                                    <label for="maint-equip">設備分類</label>
+                                    <select class="select" id="maint-equip">
+                                        <option value="outlet">插座</option>
+                                        <option value="ac">冷氣空調</option>
+                                        <option value="lamp">照明檯燈</option>
+                                        <option value="whiteboard">白板／耗材</option>
+                                        <option value="cleaning">清潔排程</option>
+                                        <option value="other">其他</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="maint-severity">優先度</label>
+                                    <select class="select" id="maint-severity">
+                                        <option value="low">低</option>
+                                        <option value="medium" selected>中</option>
+                                        <option value="high">緊急</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="maint-title">問題／排程標題</label>
+                                <input class="input" type="text" id="maint-title" required placeholder="例如：W-01 插座鬆脫">
+                            </div>
+                            <div class="field">
+                                <label for="maint-date">預計處理日期</label>
+                                <input class="input" type="date" id="maint-date">
+                            </div>
+                            <div class="field">
+                                <label for="maint-desc">詳細說明</label>
+                                <textarea class="textarea" id="maint-desc" placeholder="描述設備異常狀況或清潔項目"></textarea>
+                            </div>
+                            <label class="billing-option" style="margin-bottom: 14px;">
+                                <input type="checkbox" id="maint-lock">
+                                <div>
+                                    <div class="small"><strong>鎖定座位為「維護中」</strong></div>
+                                    <div class="xs muted">勾選後前台將自動禁止預約該座位</div>
+                                </div>
+                            </label>
+                            <button class="btn btn-primary btn-block" type="submit">建立紀錄</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">報修與清潔紀錄清單</h2>
+                            <select class="select" id="maint-filter" style="width: 140px;">
+                                <option value="all">全部狀態</option>
+                                <option value="pending">待處理</option>
+                                <option value="in_progress">處理中</option>
+                                <option value="resolved">已結案</option>
+                            </select>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>對象 / 設備</th>
+                                        <th>標題與說明</th>
+                                        <th>優先度</th>
+                                        <th>狀態</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="maint-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 4：費率與方案設定 -->
+            <section class="tab-panel" id="panel-pricing">
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header">
+                        <h2 class="card-title">尖離峰費率規則（每小時新台幣）</h2>
+                        <span class="xs muted">儲存後將即時影響前台預約試算與結帳金額</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>座位類型</th>
+                                    <th>時段類別</th>
+                                    <th>起訖小時</th>
+                                    <th>每小時單價 (NT$)</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rules-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">時數包與月票方案設定</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>方案名稱</th>
+                                    <th>類型</th>
+                                    <th>內含時數 / 天數</th>
+                                    <th>售價 (NT$)</th>
+                                    <th>上架狀態</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="packages-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>空間預約 — StudySpace OS</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <header id="app-topbar"></header>
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1>空間座位與時段預約</h1>
+                <p>選擇座位分類與日期，點擊時段網格即可即時試算尖離峰費用並防止撞期。</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <label class="small muted" for="booking-date">預約日期</label>
+                <input class="input" type="date" id="booking-date" style="width: 170px;">
+                <div class="segmented" role="tablist">
+                    <button type="button" id="view-day-btn" class="active">日曆時段網格</button>
+                    <button type="button" id="view-week-btn">週曆總覽</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-bar">
+            <div class="pill-group" id="category-filters">
+                <button type="button" class="pill active" data-cat="all">全部座位</button>
+                <button type="button" class="pill" data-cat="quiet">安靜個人席</button>
+                <button type="button" class="pill" data-cat="window">靠窗插座席</button>
+                <button type="button" class="pill" data-cat="duo">雙人討論桌</button>
+                <button type="button" class="pill" data-cat="pod">小型獨立包廂</button>
+            </div>
+            <div class="legend">
+                <span class="legend-item"><i class="legend-swatch" style="background: var(--sage-soft); border-color: #CBD4CB;"></i>可預約</span>
+                <span class="legend-item"><i class="legend-swatch" style="background: var(--terracotta-soft); border-color: #E7C6B3;"></i>已被預約</span>
+                <span class="legend-item"><i class="legend-swatch" style="background: var(--wood-primary); border-color: var(--wood-primary);"></i>目前選取</span>
+                <span class="legend-item"><i class="legend-swatch" style="background: #E8E3DB;"></i>維護中</span>
+            </div>
+        </div>
+
+        <div class="booking-layout">
+            <!-- 左側：視覺化座位圖 + 時段網格 / 週曆視圖 -->
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                <!-- 週曆總覽區塊 -->
+                <section class="card" id="week-section" style="display: none;">
+                    <div class="card-header">
+                        <h2 class="card-title">連續 7 日預約飽和度總覽</h2>
+                        <span class="xs muted">點擊任一日期即可切換至該日時段網格</span>
+                    </div>
+                    <div class="week-grid" id="week-grid"></div>
+                </section>
+
+                <!-- 即時時段網格 -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <span>即時時段狀態網格</span>
+                            <span class="tag mono" id="grid-date-label"></span>
+                        </h2>
+                        <span class="xs muted">點選兩個可預約時段即可框選區間・尖峰時段為 18:00–22:00</span>
+                    </div>
+                    <div class="grid-scroll">
+                        <table class="slot-table" id="slot-table">
+                            <thead id="slot-thead"></thead>
+                            <tbody id="slot-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 視覺化座位卡片 -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">座位環境與設備一覽</h2>
+                        <span class="xs muted" id="seat-count-label"></span>
+                    </div>
+                    <div class="seat-grid" id="seat-grid"></div>
+                </section>
+            </div>
+
+            <!-- 右側：預約確認與動態定價試算 -->
+            <aside class="sticky-panel">
+                <div class="card">
+                    <div class="card-header" style="margin-bottom: 12px;">
+                        <h2 class="card-title">預約確認與費率試算</h2>
+                    </div>
+
+                    <div id="selected-seat-banner" class="alert alert-info small">
+                        請由左側座位圖或時段網格選擇欲預約的座位與時段。
+                    </div>
+
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="start-hour">開始時間</label>
+                            <select class="select mono" id="start-hour"></select>
+                        </div>
+                        <div class="field">
+                            <label for="end-hour">結束時間</label>
+                            <select class="select mono" id="end-hour"></select>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label>計費方式</label>
+                        <label class="billing-option active" data-billing="single">
+                            <input type="radio" name="billing" value="single" checked>
+                            <div>
+                                <div class="small"><strong>單次計費</strong>（區分尖離峰）</div>
+                                <div class="xs muted">18:00–22:00 為尖峰費率，其餘為離峰</div>
+                            </div>
+                        </label>
+                        <label class="billing-option" data-billing="hours_pack">
+                            <input type="radio" name="billing" value="hours_pack">
+                            <div>
+                                <div class="small"><strong>時數包扣抵</strong></div>
+                                <div class="xs muted" id="member-hours-hint">登入後可檢視剩餘時數</div>
+                            </div>
+                        </label>
+                        <label class="billing-option" data-billing="monthly_pass">
+                            <input type="radio" name="billing" value="monthly_pass">
+                            <div>
+                                <div class="small"><strong>月票方案</strong>（個人席／討論桌）</div>
+                                <div class="xs muted" id="member-pass-hint">登入後可檢視月票效期</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="estimate-box" id="estimate-box">
+                        <div class="estimate-row">
+                            <span class="muted">預約時數</span>
+                            <span class="mono" id="est-duration">—</span>
+                        </div>
+                        <div class="estimate-row">
+                            <span class="muted">尖／離峰明細</span>
+                            <span class="small" id="est-summary">—</span>
+                        </div>
+                        <div class="breakdown-chips" id="est-chips"></div>
+                        <div class="estimate-total">
+                            <span class="small muted">本次應付 / 扣抵</span>
+                            <strong id="est-total">NT$ 0</strong>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="booking-note">備註（選填）</label>
+                        <input class="input" type="text" id="booking-note" maxlength="120" placeholder="例如：需要 HDMI 轉接線或白板筆">
+                    </div>
+
+                    <button class="btn btn-primary btn-block" id="confirm-booking-btn" type="button">確認預約</button>
+                    <p class="xs muted" style="text-align: center; margin: 10px 0 0;">
+                        後端採用 PostgreSQL Transaction 與 GiST 範圍約束，即時防止重複預約。
+                    </p>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/booking.js"></script>
+</body>
+</html>

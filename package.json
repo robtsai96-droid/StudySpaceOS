@@ -1,0 +1,20 @@
+{
+  "name": "studyspace-os",
+  "version": "1.0.0",
+  "description": "社區共享空間／預約制自習室管理系統 (StudySpace OS) — Node.js + Express + PostgreSQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:init": "node db/init.js",
+    "db:reset": "node db/init.js --reset"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}

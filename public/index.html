@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudySpace OS — 社區共享空間／預約制自習室管理系統</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <header id="app-topbar"></header>
+    <main class="container" style="max-width: 1040px; padding-top: 64px;">
+        <section class="card" style="padding: 48px 42px; text-align: center;">
+            <span class="badge badge-wood" style="margin-bottom: 14px;">Minimalist Paper &amp; Wood Space System</span>
+            <h1 style="font-size: 34px; margin: 0 0 12px; letter-spacing: 0.02em;">靜謐、有序的社區共享自習空間</h1>
+            <p class="muted" style="max-width: 620px; margin: 0 auto 28px; font-size: 15.5px;">
+                StudySpace OS 提供即時座位與時段網格預約、尖離峰動態定價試算、PostgreSQL 交易級防重複預約機制，以及完整的後台營運與報修儀表板。
+            </p>
+            <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+                <a class="btn btn-primary" href="/booking.html">前往空間預約</a>
+                <a class="btn btn-outline" href="/login.html">會員／管理員登入</a>
+                <a class="btn btn-outline" href="/admin.html">後台儀表板</a>
+            </div>
+        </section>
+
+        <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 24px;">
+            <div class="card">
+                <h3 class="card-title" style="margin-bottom: 8px;">防重複預約防護</h3>
+                <p class="muted small" style="margin: 0;">結合 PostgreSQL <code>BEGIN/COMMIT</code> 交易鎖定與 <code>EXCLUDE USING gist</code> 時間範圍約束，杜絕 Double Booking 衝突。</p>
+            </div>
+            <div class="card">
+                <h3 class="card-title" style="margin-bottom: 8px;">尖離峰動態計費</h3>
+                <p class="muted small" style="margin: 0;">系統依 18:00–22:00 尖峰與離峰時段即時試算單次金額，並支援時數包與月票方案扣抵。</p>
+            </div>
+            <div class="card">
+                <h3 class="card-title" style="margin-bottom: 8px;">營運與報修連動</h3>
+                <p class="muted small" style="margin: 0;">管理員新增設施報修並勾選鎖定座位時，前台將即時標示「維護中」並自動禁止預約。</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script>
+        StudySpace.refreshUser().finally(() => StudySpace.renderTopbar(''));
+    </script>
+</body>
+</html>
